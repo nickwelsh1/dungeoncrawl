@@ -165,7 +165,6 @@
       }
       break;
     }
-    if (!S.over) pickUp(S);
   }
 
   /* returns true if the move used a turn */
@@ -177,12 +176,18 @@
       return false;
     }
     if (walkable(t)) { S.x = x; S.y = y; enter(S); return true; }
-    if (forward && t !== T.WALL) return use(S);
+    if (forward && t !== T.WALL) return interact(S);
     say(S, t === T.WALL ? 'A stone wall.' : 'Something blocks the way.');
     return false;
   }
 
+  /* Use takes what is underfoot first (no turn passes), else acts on the square ahead */
   function use(S) {
+    if (AV.itemsHere(S)) { pickUp(S); return false; }
+    return interact(S);
+  }
+
+  function interact(S) {
     var x = S.x + DX[S.d], y = S.y + DY[S.d], t = tile(S, x, y), i = y * S.w + x;
     if (monAt(S, x, y)) { say(S, 'A foe stands there!'); return false; }
     if (t === T.DOOR) { S.t[i] = T.OPEN; say(S, 'The door creaks open.'); return true; }
@@ -362,6 +367,11 @@
   };
 
   AV.tile = tile;
+  AV.itemsHere = function (S) {
+    var out = [], i;
+    for (i = 0; i < S.items.length; i++) if (S.items[i].x === S.x && S.items[i].y === S.y) out.push(S.items[i].k);
+    return out.length ? out.join(', ') : '';
+  };
   AV.monAt = monAt;
 
   /* sides on which a foe stands next to the hero */

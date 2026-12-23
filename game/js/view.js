@@ -202,7 +202,7 @@
     sf.z = null;
   };
 
-  /* the map fills the same picture; only explored squares are drawn */
+  /* the map fills the same picture, white on black; only explored squares are drawn */
   AV.drawMap = function (sf, S) {
     var C, ox, oy, x, y, i, a, b, t, X, Y;
     measure(sf);
@@ -243,6 +243,8 @@
         if (S.d === 3) box(X + b + off, Y + mid + a, 1, 1, 0);
       }
     }
+    /* drawn black on white above, then flipped */
+    for (i = 0; i < sf.px.length; i++) sf.px[i] = 1 - sf.px[i];
   };
 
   /* copy a surface to a canvas, each dot becoming scale x scale pixels */

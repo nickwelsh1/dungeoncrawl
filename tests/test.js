@@ -59,6 +59,7 @@ function face(S, d) { while (S.d !== d) AV.act(S, 'right'); }
 function play(seed, hero) {
   var S = AV.newGame(seed, hero), n = 0, i, m, d, foe, foeDir;
   while (!S.over && n++ < 3000) {
+    if (AV.itemsHere(S)) { AV.act(S, 'use'); continue; }
     foe = null;
     for (i = 0; i < 4; i++) {
       m = AV.monAt(S, S.x + AV.DX[i], S.y + AV.DY[i]);

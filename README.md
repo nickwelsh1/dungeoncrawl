@@ -31,7 +31,7 @@ Then open http://localhost:8123
 | Forward / back | W / S or up / down arrows |
 | Step left / right | A / D |
 | Attack, Skill, Potion | Space, F, P |
-| Use (doors, shrine, stairs, or wait) | U |
+| Use (pick up, doors, shrine, stairs, or wait) | U |
 | Map, Menu | M, Esc |
 
 The game saves after every move where the browser allows it. **Menu > Refresh screen** clears ghosting. The dungeon number rebuilds the same dungeon, so it can be shared.

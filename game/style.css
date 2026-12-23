@@ -43,7 +43,7 @@ button:focus-visible { outline: 3px solid #000; outline-offset: -7px; }
 #pad button { position: absolute; }
 #pad .off { border-style: dashed; }
 
-.hero { display: block; width: 100%; margin: 0.3em 0; padding: 0.3em; text-align: left; overflow: hidden; }
+.hero { display: block; width: 100%; margin: 0.2em 0; padding: 0.15em 0.3em; text-align: left; overflow: hidden; }
 .hero canvas { float: left; margin: 0 0.6em 0 0; }
 .hero b { font-size: 1.2em; }
 .hero small { display: block; font-size: 0.86em; }

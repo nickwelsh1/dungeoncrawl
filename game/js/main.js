@@ -6,10 +6,9 @@
   var ratio = 1, viewScale = 1;
   var SCREENS = ['title', 'heroes', 'seed', 'help', 'play', 'menu', 'end'];
   var PAD = [
-    ['left', '', 'Turn left'], ['fwd', '', 'Forward'], ['right', '', 'Turn right'],
-    ['sl', '', 'Step left'], ['back', '', 'Step back'], ['sr', '', 'Step right'],
-    ['attack', 'Attack'], ['skill', 'Skill'], ['potion', 'Potion'],
-    ['use', 'Use'], ['map', 'Map'], ['menu', 'Menu']
+    ['left', '', 'Turn left'], ['fwd', '', 'Forward'], ['right', '', 'Turn right'], ['attack', 'Attack'],
+    ['sl', '', 'Step left'], ['back', '', 'Step back'], ['sr', '', 'Step right'], ['skill', 'Skill'],
+    ['use', 'Use'], ['potion', 'Potion'], ['map', 'Map'], ['menu', 'Menu']
   ];
   var padButtons = {};
 
@@ -55,8 +54,8 @@
     var wh = window.innerHeight || document.documentElement.clientHeight;
     var wide = ww > wh * 1.1, w, h = wh, em, i, vw, vh, left, top, pw, bh, bw, stat, log, st, icon;
     ratio = pixelRatio();
-    w = wide ? Math.min(ww, wh * 2) : Math.min(ww, wh * 0.8);
-    em = wide ? Math.min(w / 44, h / 22) : Math.min(w / 23, h / 40);
+    w = wide ? Math.min(ww, wh * 2) : Math.min(ww, wh);
+    em = wide ? Math.min(w / 42, h / 20) : Math.min(w / 21, h / 32);
     em = Math.max(11, Math.floor(em));
     document.body.style.fontSize = em + 'px';
     document.body.className = wide ? 'wide' : '';
@@ -65,8 +64,8 @@
 
     stat = Math.round(em * 3.1);
     log = Math.round(em * 5.5);
-    vw = wide ? w * 0.6 : w;
-    vh = wide ? h - stat - log : Math.min(h * 0.46, h - stat - log - em * 12);
+    vw = wide ? w * 0.55 : w;
+    vh = wide ? h - stat - log : Math.min(h * 0.46, h - stat - log - em * 9);
     fit(vw, vh);
     vh = sf.h * viewScale / ratio;
 
@@ -82,13 +81,13 @@
     top = wide ? 0 : stat + vh + log;
     pw = w - left;
     var gap = Math.round(em * 0.25);
-    bh = Math.min((h - top) / 4, em * (wide ? 6 : 5.5));
-    bw = pw / 3;
-    place('pad', left, wide ? (h - bh * 4) / 2 : h - bh * 4, pw, bh * 4);
+    bh = Math.min((h - top) / 3, em * (wide ? 6 : 5));
+    bw = pw / 4;
+    place('pad', left, wide ? (h - bh * 3) / 2 : h - bh * 3, pw, bh * 3);
     for (i = 0; i < PAD.length; i++) {
       st = padButtons[PAD[i][0]].style;
-      st.left = Math.round((i % 3) * bw + gap) + 'px';
-      st.top = Math.round(Math.floor(i / 3) * bh + gap / 2) + 'px';
+      st.left = Math.round((i % 4) * bw + gap) + 'px';
+      st.top = Math.round(Math.floor(i / 4) * bh + gap / 2) + 'px';
       st.width = Math.floor(bw - gap * 2) + 'px';
       st.height = Math.floor(bh - gap) + 'px';
       if (PAD[i][2]) {
@@ -161,7 +160,7 @@
   function randomSeed() { return 1 + Math.floor(Math.random() * 999999); }
 
   function draw() {
-    var h = AV.HEROES[S.hero], m, i, x = S.x, y = S.y, html = '', t, foe = null, M;
+    var h = AV.HEROES[S.hero], m, i, x = S.x, y = S.y, html = '', t, foe = null, M, here = AV.itemsHere(S), used;
     if (mapOn) AV.drawMap(sf, S); else AV.drawView(sf, S);
     AV.show(sf, $('view'), viewScale, ratio);
 
@@ -172,7 +171,7 @@
       (S.weapon ? ' &middot; +2 dmg' : '') + '</td><td class="r">Armour ' + S.def + '</td></tr></table>';
 
     if (mapOn) {
-      html = '<div>Arrow: you &middot; Boxes: doors &middot; Dark box: sealed</div><div>Small squares: items &middot; Steps: way out</div>';
+      html = '<div>Arrow: you &middot; Boxes: doors &middot; Thick box: sealed</div><div>Small squares: items &middot; Steps: way out</div>';
     } else {
       for (i = 0; i < 4 && !foe; i++) {
         x += AV.DX[S.d]; y += AV.DY[S.d];
@@ -186,16 +185,19 @@
       }
       m = AV.threats(S);
       if (m.length) html += '<div class="foe">Foe ' + m.join(', ') + '!</div>';
-      for (i = Math.max(0, S.msgs.length - (4 - (foe ? 1 : 0) - (m.length ? 1 : 0))); i < S.msgs.length; i++) {
+      used = (foe ? 1 : 0) + (m.length ? 1 : 0) + (here ? 1 : 0);
+      if (here) html += '<div class="foe">Here: ' + here + '</div>';
+      for (i = Math.max(0, S.msgs.length - (4 - used)); i < S.msgs.length; i++) {
         html += '<div>' + S.msgs[i] + '</div>';
       }
     }
     $('log').innerHTML = html;
+    padButtons.use.innerHTML = here ? 'Take' : 'Use';
     padButtons.skill.innerHTML = h.skill + ' ' + S.uses;
     padButtons.skill.className = S.uses ? '' : 'off';
     padButtons.potion.innerHTML = 'Potion ' + S.pot;
     padButtons.potion.className = S.pot ? '' : 'off';
-    padButtons.map.innerHTML = mapOn ? 'Close map' : 'Map';
+    padButtons.map.innerHTML = mapOn ? 'Close' : 'Map';
   }
 
   function finish() {
