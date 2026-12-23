@@ -15,7 +15,7 @@ canvas { border: 1px solid #000; }
 <h2>Device check</h2>
 <div id="out">JavaScript did not run.</div>
 <p><button type="button" id="tap">Tap me: 0</button></p>
-<p>The pattern below should be crisp dots, not grey blur:</p>
+<p>The pattern below should be sharp checks and stripes, not grey blur:</p>
 <canvas id="c" width="240" height="120"></canvas>
 <p><a href="index.html">Open the game</a></p>
 <script>
@@ -34,6 +34,10 @@ canvas { border: 1px solid #000; }
   add('Window', window.innerWidth + ' x ' + window.innerHeight);
   add('Screen', screen.width + ' x ' + screen.height);
   add('Pixel ratio', window.devicePixelRatio);
+  var ww = document.documentElement.clientWidth || window.innerWidth;
+  var ratio = window.devicePixelRatio || 1;
+  if (ratio === 1 && /Kobo/.test(navigator.userAgent) && screen.width > ww) ratio = screen.width / ww;
+  add('Pixel ratio used', Math.round(ratio * 1000) / 1000);
   add('Typed arrays', typeof Uint32Array !== 'undefined' ? 'yes' : 'no');
   add('Modern syntax (ES6)', syntax('let a = () => 1;'));
   add('Touch events', 'ontouchstart' in window ? 'yes' : 'no');
@@ -45,6 +49,8 @@ canvas { border: 1px solid #000; }
   try {
     var c = document.getElementById('c');
     var g = c.getContext('2d');
+    c.style.width = (240 / ratio) + 'px';
+    c.style.height = (120 / ratio) + 'px';
     var t0 = new Date().getTime();
     var im = g.createImageData(240, 120);
     var x, y, i, v;

@@ -3,7 +3,7 @@
   var AV = window.AV, KEY = 'ashenvault1';
   var S = null, screenName = 'title', helpFrom = 'title', mapOn = false, seed = 0, typed = '', memory = null;
   var sf = null;
-  var ratio = window.devicePixelRatio || 1, viewScale = 1;
+  var ratio = 1, viewScale = 1;
   var SCREENS = ['title', 'heroes', 'seed', 'help', 'play', 'menu', 'end'];
   var PAD = [
     ['left', '', 'Turn left'], ['fwd', '', 'Forward'], ['right', '', 'Turn right'],
@@ -15,6 +15,15 @@
 
   function $(id) { return document.getElementById(id); }
   function on(id, fn) { $(id).onclick = fn; }
+
+  /* screen dots per CSS pixel. Kobo's browser enlarges pages but still reports 1,
+     which would blur the pictures, so work it out from the screen width there. */
+  function pixelRatio() {
+    var r = window.devicePixelRatio || 1;
+    var ww = document.documentElement.clientWidth || window.innerWidth;
+    if (r === 1 && /Kobo/.test(navigator.userAgent) && screen.width > ww) return screen.width / ww;
+    return r;
+  }
 
   /* saving: falls back to memory where the browser blocks storage */
   function save() {
@@ -45,7 +54,7 @@
     var ww = document.documentElement.clientWidth || window.innerWidth;
     var wh = window.innerHeight || document.documentElement.clientHeight;
     var wide = ww > wh * 1.1, w, h = wh, em, i, vw, vh, left, top, pw, bh, bw, stat, log, st, icon;
-    ratio = window.devicePixelRatio || 1;
+    ratio = pixelRatio();
     w = wide ? Math.min(ww, wh * 2) : Math.min(ww, wh * 0.8);
     em = wide ? Math.min(w / 44, h / 22) : Math.min(w / 23, h / 40);
     em = Math.max(11, Math.floor(em));

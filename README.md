@@ -16,7 +16,7 @@ Connect this repository with these settings, and every push to `main` goes live:
 - Build command: leave empty
 - Build output directory: `game`
 
-If you change a file later, raise the `?v=1` numbers in `index.html`; e-readers hold on to old copies.
+If you change a file later, raise the `?v=` numbers in `index.html`; e-readers hold on to old copies.
 
 ## Try it on this PC
 ```
