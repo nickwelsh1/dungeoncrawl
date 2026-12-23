@@ -1,0 +1,65 @@
+/* Black and white only, no transitions. Sizes in em: main.js sets the base size. */
+html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+body {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.3;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+#app { position: relative; margin: 0 auto; }
+.screen { display: none; text-align: center; padding: 0.5em; box-sizing: border-box; -webkit-box-sizing: border-box; }
+h1 { font-size: 2em; line-height: 1.1; margin: 0.3em 0; }
+h2 { font-size: 1.4em; line-height: 1.1; margin: 0.15em 0 0.3em; }
+p { margin: 0.5em 0; }
+canvas { display: block; margin: 0 auto; image-rendering: -moz-crisp-edges; image-rendering: pixelated; }
+
+button {
+  font-family: inherit; font-size: 1em; line-height: 1.2;
+  background: #fff; color: #000;
+  border: 2px solid #000; border-radius: 0;
+  margin: 0; padding: 0;
+  -webkit-appearance: none; appearance: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-user-select: none; user-select: none;
+  touch-action: manipulation;
+  box-sizing: border-box; -webkit-box-sizing: border-box;
+}
+button:focus { outline: none; }
+button:focus-visible { outline: 3px solid #000; outline-offset: -7px; }
+.screen > button { display: block; width: 100%; padding: 0.65em 0.4em; margin: 0.4em 0; }
+
+#help p { text-align: left; }
+#play { padding: 0; position: relative; overflow: hidden; }
+#status, #view, #log, #pad { position: absolute; }
+#status { overflow: hidden; }
+#status table { width: 100%; height: 100%; border-collapse: collapse; }
+#status td { padding: 0 0.4em; white-space: nowrap; text-align: left; }
+#status td.r { text-align: right; }
+.bar { display: inline-block; width: 5em; height: 0.6em; border: 2px solid #000; vertical-align: middle; }
+.bar span { display: block; height: 100%; background: #000; }
+#log { overflow: hidden; text-align: center; }
+#log div { white-space: nowrap; }
+#log .foe { font-weight: bold; }
+#pad button { position: absolute; }
+#pad .off { border-style: dashed; }
+
+.hero { display: block; width: 100%; margin: 0.3em 0; padding: 0.3em; text-align: left; overflow: hidden; }
+.hero canvas { float: left; margin: 0 0.6em 0 0; }
+.hero b { font-size: 1.2em; }
+.hero small { display: block; font-size: 0.86em; }
+
+#seedValue { font-size: 2em; border-bottom: 3px solid #000; margin: 0.2em 20%; }
+#seedKeys button { width: 30%; margin: 1%; padding: 0.5em 0; font-size: 1.3em; }
+/* wide screens: menus use two columns so they fit without scrolling */
+.wide h1, .wide h2 { margin: 0.2em 0; }
+.wide #titleArt { float: left; }
+.wide #title > button { float: right; width: 43%; padding: 0.55em 0.4em; }
+.wide #tagline { float: right; width: 43%; margin: 0.2em 0; }
+.wide .hero { float: left; width: 49%; margin: 0.3em 0.5%; min-height: 6.6em; }
+.wide #bHeroBack { clear: both; }
+.wide #seedKeys button { width: 14%; }
+.wide #seedValue { font-size: 1.4em; }
+.wide #endArt { float: left; margin: 0 4%; }
+.wide #end > button { float: right; width: 60%; padding: 0.55em 0.4em; }
+
+#flash { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; }
