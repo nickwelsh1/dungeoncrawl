@@ -9,6 +9,33 @@ body { margin: 12px; background: #fff; color: #000; font-family: sans-serif; fon
 button { font-size: 22px; padding: 14px 20px; background: #fff; color: #000; border: 3px solid #000; }
 canvas { border: 1px solid #000; }
 #out { word-wrap: break-word; }
+h3 { margin: 14px 0 4px; border-bottom: 2px solid #000; }
+.list { overflow: hidden; }
+.list span { float: left; width: 50%; font-size: 16px; line-height: 1.5; }
+.try button, .try a.go, .try select, .try input { font-size: 18px; margin: 0 8px 8px 0; }
+.try button { padding: 8px 12px; }
+.try a.go { display: inline-block; padding: 8px 12px; border: 2px solid #000; color: #000; }
+#box { height: 60px; overflow: auto; border: 2px solid #000; padding: 0 6px; }
+#far { margin-top: 900px; border: 3px solid #000; padding: 8px; }
+.field { margin: 0 0 8px; }
+.field input, .field select { font-size: 18px; vertical-align: middle; }
+.field input[type=checkbox], .field input[type=radio] { width: 24px; height: 24px; margin: 0 6px 0 0; }
+.field label { margin-right: 14px; }
+.field input[type=range] { width: 60%; }
+#toast { display: none; position: fixed; left: 5%; right: 5%; bottom: 12px; padding: 12px; background: #000; color: #fff; border: 3px solid #fff; }
+#toast button { float: right; }
+#modal { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #fff; border: 8px solid #000; padding: 12px; z-index: 2; }
+.lane { position: relative; height: 40px; margin: 0 0 6px; border: 1px solid #000; }
+.lane i { position: absolute; left: 0; top: 0; width: 12.5%; height: 40px; background: #000; }
+#showToast { position: relative; z-index: 1; }
+#showModal.over { position: relative; z-index: 3; }
+.acc { border: 2px solid #000; margin: 0 0 8px; }
+.acc button, .acc label { display: block; width: 100%; margin: 0; padding: 10px; border: 0; background: #fff; color: #000; font-size: 18px; text-align: left; box-sizing: border-box; }
+.acc div { display: none; padding: 0 10px; }
+.acc input { position: absolute; left: -999px; }
+.acc input:checked ~ div, .acc div.open { display: block; }
+.move p { margin: 4px 0 2px; }
+.move button { font-size: 18px; padding: 6px 14px; margin-right: 8px; }
 </style>
 </head>
 <body>
@@ -18,6 +45,50 @@ canvas { border: 1px solid #000; }
 <p>The pattern below should be sharp checks and stripes, not grey blur:</p>
 <canvas id="c" width="240" height="120"></canvas>
 <p><a href="index.html">Open the game</a></p>
+<h3>Script and page features</h3>
+<div id="js" class="list"></div>
+<h3>Layout and drawing</h3>
+<div id="css" class="list"></div>
+<p>Symbols (any empty boxes?): &#8592; &#8593; &#8594; &#8595; &#9650; &#9660; &#9664; &#9654; &#8722; &#9733; &#9829; &#9760; &#9876; &#8230;</p>
+<div class="try">
+<h3>Form controls</h3>
+<p class="field">Slider <input type="range" id="range" min="0" max="100" value="50"> <b id="rangeOut">50</b></p>
+<p class="field"><label><input type="checkbox" id="tick">Checkbox</label><label><input type="radio" name="r" value="one">Radio one</label><label><input type="radio" name="r" value="two">Radio two</label></p>
+<p class="field">Colour <input type="color" id="colour" value="#000000"></p>
+<p class="field">Date <input type="date" id="date"></p>
+<p class="field">Time <input type="time" id="time"></p>
+<p class="field">Number <input type="number" id="number" min="0" max="10" value="1"></p>
+<p id="chosen">Nothing changed yet</p>
+<div id="types" class="list"></div>
+
+<h3>Clock</h3>
+<p>Time now: <b id="now"></b><br>Page opened: <b id="opened"></b><br>Seconds on this page: <b id="secs">0</b><br>Views on this device: <b id="views"></b></p>
+<p><label><input type="checkbox" id="tickClock" checked> Update every second</label></p>
+
+<h3>Toast and pop-up</h3>
+<p><button type="button" id="showToast">Show toast</button><button type="button" id="showModal">Open pop-up</button></p>
+
+<h3>Slow movement</h3>
+<p>Watch for ghosting and full-screen flashes. The clock pauses while a box is moving.</p>
+<div id="move" class="move"></div>
+<p class="move"><button type="button" id="all">Run all together</button><button type="button" id="stop">Stop</button></p>
+</div>
+
+<div id="toast"><button type="button" id="hideToast">Close</button>This is a toast. It closes by itself after 5 seconds.</div>
+<div id="modal"><h2>Pop-up</h2><p>Does it cover the whole screen, and does the page behind stay put?</p><p><button type="button" id="hideModal">Close</button></p></div>
+
+<div class="try">
+<h3>Try these by hand</h3>
+<p><a class="go" id="hash" href="#far">Jump down (link)</a><button type="button" id="scroll">Jump down (scrollTo)</button><button type="button" id="into">Jump down (scrollIntoView)</button></p>
+<p id="moved">Result: not tried yet</p>
+<details><summary>Built-in accordion: tap me</summary><p>It opened.</p></details>
+<div class="acc"><button type="button" id="accButton">Script accordion: tap me</button><div id="accBody"><p>It opened.</p></div></div>
+<div class="acc"><input type="checkbox" id="accTick" class="accTick"><label for="accTick">Checkbox accordion (no script): tap me</label><div><p>It opened.</p></div></div>
+<p><select><option>Drop-down list</option><option>Second choice</option></select> <input type="text" placeholder="Type here"></p>
+<p>Can this box scroll on its own?</p>
+<div id="box">Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6</div>
+<div id="far">You reached the bottom. <button type="button" id="up">Back up</button></div>
+</div>
 <script>
 (function () {
   var out = document.getElementById('out');
@@ -70,6 +141,225 @@ canvas { border: 1px solid #000; }
     n++;
     this.innerHTML = 'Tap me: ' + n;
   };
+
+  function list(id, items) {
+    var h = '', i, ok;
+    for (i = 0; i < items.length; i++) {
+      try { ok = !!items[i][1](); } catch (e) { ok = false; }
+      h += '<span>' + (ok ? '&#10003;' : '<b>no</b>') + ' ' + esc(items[i][0]) + '</span>';
+    }
+    document.getElementById(id).innerHTML = h;
+  }
+  function make(tag) { return document.createElement(tag); }
+  // does the browser keep this CSS value, with or without the webkit prefix?
+  function css(prop, value) {
+    var el = make('div');
+    var names = [prop, '-webkit-' + prop], values = [value, '-webkit-' + value], i, j;
+    for (i = 0; i < 2; i++) {
+      for (j = 0; j < 2; j++) {
+        el.style.cssText = names[i] + ':' + values[j];
+        if (el.style.cssText) return true;
+      }
+    }
+    return false;
+  }
+
+  list('js', [
+    ['JSON', function () { return window.JSON; }],
+    ['addEventListener', function () { return window.addEventListener; }],
+    ['querySelector', function () { return document.querySelector; }],
+    ['classList', function () { return make('div').classList; }],
+    ['Array forEach', function () { return [].forEach; }],
+    ['let and const', function () { return syntax('"use strict"; let a = 1; const b = 2;') === 'yes'; }],
+    ['arrow functions', function () { return syntax('var f = a => a;') === 'yes'; }],
+    ['template strings', function () { return syntax('var s = `a`;') === 'yes'; }],
+    ['classes', function () { return syntax('"use strict"; class A {}') === 'yes'; }],
+    ['async / await', function () { return syntax('async function f() { await 1; }') === 'yes'; }],
+    ['Promise', function () { return window.Promise; }],
+    ['fetch', function () { return window.fetch; }],
+    ['XMLHttpRequest', function () { return window.XMLHttpRequest; }],
+    ['Map and Set', function () { return window.Map && window.Set; }],
+    ['requestAnimationFrame', function () { return window.requestAnimationFrame || window.webkitRequestAnimationFrame; }],
+    ['Web workers', function () { return window.Worker; }],
+    ['Service worker (offline)', function () { return navigator.serviceWorker; }],
+    ['WebAssembly', function () { return window.WebAssembly; }],
+    ['history.pushState', function () { return window.history.pushState; }],
+    ['hashchange event', function () { return 'onhashchange' in window; }],
+    ['sessionStorage', function () { return window.sessionStorage; }],
+    ['Cookies', function () { return navigator.cookieEnabled; }],
+    ['Pointer events', function () { return window.PointerEvent; }],
+    ['Audio element', function () { return make('audio').canPlayType; }],
+    ['Web Audio', function () { return window.AudioContext || window.webkitAudioContext; }],
+    ['details element', function () { return 'open' in make('details'); }]
+  ]);
+  list('css', [
+    ['Flexbox', function () { return css('display', 'flex'); }],
+    ['Old flexbox', function () { return css('display', 'box'); }],
+    ['Grid', function () { return css('display', 'grid'); }],
+    ['calc()', function () { return css('width', 'calc(1px + 1px)'); }],
+    ['vw / vh units', function () { return css('width', '1vw'); }],
+    ['rem units', function () { return css('width', '1rem'); }],
+    ['Sticky position', function () { return css('position', 'sticky'); }],
+    ['Transforms', function () { return css('transform', 'rotate(1deg)'); }],
+    ['Transitions', function () { return css('transition', 'color 1s'); }],
+    ['Media queries', function () { return window.matchMedia; }],
+    ['Sharp image scaling', function () { return css('image-rendering', 'pixelated') || css('image-rendering', 'optimize-contrast') || css('image-rendering', 'crisp-edges'); }],
+    ['Web fonts', function () { return window.CSSFontFaceRule; }],
+    ['Canvas text', function () { return make('canvas').getContext('2d').fillText; }],
+    ['Canvas to image', function () { return make('canvas').toDataURL('image/png').indexOf('data:image/png') === 0; }],
+    ['SVG', function () { return document.createElementNS && document.createElementNS('http://www.w3.org/2000/svg', 'svg').createSVGRect; }],
+    ['WebGL', function () { var c = make('canvas'); return c.getContext('webgl') || c.getContext('experimental-webgl'); }]
+  ]);
+
+  function $(id) { return document.getElementById(id); }
+
+  // form controls: say what was picked, and whether the browser knows the type
+  function picked(el) {
+    var name = el.type === 'radio' ? 'Radio' : el.id;
+    var value = el.type === 'checkbox' ? (el.checked ? 'ticked' : 'not ticked') : el.value;
+    if (el.id === 'range') $('rangeOut').innerHTML = esc(value);
+    $('chosen').innerHTML = esc('Last change: ' + name + ' = ' + value);
+  }
+  var inputs = document.getElementsByTagName('input'), k;
+  for (k = 0; k < inputs.length; k++) {
+    if (inputs[k].type !== 'text' && inputs[k].id !== 'tickClock' && inputs[k].id !== 'accTick') {
+      inputs[k].onchange = inputs[k].oninput = function () { picked(this); };
+    }
+  }
+  // an unknown input type falls back to a plain text box
+  function knows(type) {
+    return [type + ' picker or control', function () {
+      var el = make('input');
+      el.setAttribute('type', type);
+      return el.type === type;
+    }];
+  }
+  list('types', [knows('range'), knows('color'), knows('date'), knows('time'), knows('number')]);
+
+  $('accButton').onclick = function () {
+    $('accBody').className = $('accBody').className ? '' : 'open';
+  };
+
+  // clock
+  var began = new Date().getTime();
+  var runs = [];
+  function two(v) { return (v < 10 ? '0' : '') + v; }
+  function clock(d) { return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); }
+  function tock() {
+    var d = new Date();
+    $('now').innerHTML = clock(d);
+    $('secs').innerHTML = Math.round((d.getTime() - began) / 1000);
+  }
+  $('opened').innerHTML = clock(new Date(began));
+  try {
+    var views = (parseInt(localStorage.getItem('avviews'), 10) || 0) + 1;
+    localStorage.setItem('avviews', String(views));
+    $('views').innerHTML = views;
+  } catch (e3) { $('views').innerHTML = 'no storage'; }
+  tock();
+  setInterval(function () { if ($('tickClock').checked && !running()) tock(); }, 1000);
+
+  // toast and pop-up, shown and hidden with no animation
+  var toastTimer;
+  function hideToast() { clearTimeout(toastTimer); $('toast').style.display = 'none'; }
+  $('showToast').onclick = function () {
+    if ($('toast').style.display === 'block') { hideToast(); return; }
+    $('toast').style.display = 'block';
+    toastTimer = setTimeout(hideToast, 5000);
+  };
+  $('hideToast').onclick = hideToast;
+  function hideModal() { $('modal').style.display = 'none'; $('showModal').className = ''; }
+  $('showModal').onclick = function () {
+    if ($('modal').style.display === 'block') { hideModal(); return; }
+    // keep the pop-up's words clear of the button, which stays where it is
+    var high = this.getBoundingClientRect().top < window.innerHeight / 2;
+    $('modal').style.paddingTop = high ? Math.round(window.innerHeight * 0.6) + 'px' : '';
+    $('modal').style.display = 'block';
+    this.className = 'over';
+  };
+  $('hideModal').onclick = hideModal;
+
+  // slow movement: one box per speed, stepping an eighth of the track at a time
+  var speeds = [
+    ['2 frames a second', 500],
+    ['1 frame a second', 1000],
+    ['1 frame every 2 seconds (0.5 fps)', 2000],
+    ['1 frame every 4 seconds (0.25 fps)', 4000],
+    ['1 frame every 5 seconds', 5000]
+  ];
+  function running() {
+    var j, n = 0;
+    for (j = 0; j < runs.length; j++) if (runs[j].timer) n++;
+    return n;
+  }
+  function stop() {
+    for (var j = 0; j < runs.length; j++) runs[j].stop();
+  }
+  function speed(name, ms) {
+    var p = make('p'), button = make('button'), note = make('span');
+    var lane = make('div'), box = make('i');
+    var run = { timer: null };
+    button.type = 'button';
+    button.innerHTML = 'Run';
+    note.innerHTML = esc(name);
+    lane.className = 'lane';
+    p.appendChild(button);
+    p.appendChild(note);
+    lane.appendChild(box);
+    $('move').appendChild(p);
+    $('move').appendChild(lane);
+    run.start = function () {
+      var step = 0, last = new Date().getTime();
+      button.innerHTML = 'Stop';
+      run.timer = setInterval(function () {
+        var t = new Date().getTime();
+        step = (step + 1) % 8;
+        box.style.left = (step * 12.5) + '%';
+        note.innerHTML = esc(name + ': last gap ' + (t - last) + ' ms');
+        last = t;
+      }, ms);
+    };
+    run.stop = function () {
+      clearInterval(run.timer);
+      run.timer = null;
+      button.innerHTML = 'Run';
+      box.style.left = '0';
+    };
+    button.onclick = function () {
+      if (run.timer) { run.stop(); return; }
+      stop();
+      run.start();
+    };
+    runs.push(run);
+  }
+  for (k = 0; k < speeds.length; k++) speed(speeds[k][0], speeds[k][1]);
+  $('all').onclick = function () {
+    var on = running() === runs.length;
+    stop();
+    if (!on) for (var j = 0; j < runs.length; j++) runs[j].start();
+  };
+  $('stop').onclick = stop;
+
+  // the jump tests report whether the page really moved
+  function at() { return Math.round(window.pageYOffset); }
+  function jumped(how, from) {
+    setTimeout(function () {
+      var text = 'Result: ' + how + ' moved the page from ' + from + ' to ' + at();
+      document.getElementById('moved').innerHTML = text;
+      document.getElementById('far').firstChild.nodeValue = text + '. ';
+    }, 600);
+  }
+  var far = document.getElementById('far');
+  document.getElementById('hash').onclick = function () { jumped('the link', at()); };
+  document.getElementById('scroll').onclick = function () {
+    jumped('scrollTo', at());
+    window.scrollTo(0, at() + far.getBoundingClientRect().top);
+  };
+  document.getElementById('into').onclick = function () {
+    jumped('scrollIntoView', at());
+    far.scrollIntoView();
+  };
+  document.getElementById('up').onclick = function () { window.scrollTo(0, 0); };
 })();
 </script>
 </body>

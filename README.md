@@ -6,7 +6,7 @@ A short, turn-based, first-person dungeon crawler in pure black and white, made 
 Upload everything inside `game/` to one folder on your web host. There is nothing to build or install.
 
 - `index.html` is the game.
-- `links.html` is a large-print page of links for e-readers.
+- `links.html` is a large-print page of links for e-readers, in groups that open and close.
 - `lights.html` is an experiment with lighting and dithering, not yet part of the game.
 - `art.html` shows every drawing on one page.
 - `check.html` is a device check. Open it first on a new e-reader: it shows the browser, screen size and what is supported.

@@ -13,6 +13,13 @@ li { border-bottom: 2px solid #000; }
 a { display: block; padding: 0.55em 0.2em; color: #000; text-decoration: none; }
 a:visited { color: #000; }
 .index a { display: inline-block; padding: 0.35em 0.5em; margin: 0 0.2em 0.3em 0; border: 2px solid #000; }
+h2 button { display: block; width: 100%; margin: 0; padding: 0.5em 0.3em; border: 0; border-radius: 0; background: #000; color: #fff; font: inherit; text-align: left; -webkit-appearance: none; }
+.js h2 { margin: 0.25em 0 0; padding: 0; }
+.js .index, .js .top { display: none; }
+.js ul { display: none; }
+.js ul.open { display: block; }
+.shut { display: none; }
+.js .shut.open { display: block; width: 100%; padding: 0.5em; border: 2px solid #000; background: #fff; color: #000; font: inherit; -webkit-appearance: none; }
 </style>
 </head>
 <body>
@@ -29,8 +36,8 @@ a:visited { color: #000; }
 <a href="#g9">Knots</a>
 <a href="#g10">Paper folding</a>
 <a href="#g11">Making and code</a>
-<a href="index.html">The Ashen Vault (game)</a>
 </p>
+<p><a href="index.html">The Ashen Vault (game)</a></p>
 
 <h2 id="g0">Search and AI</h2>
 <ul>
@@ -42,7 +49,7 @@ a:visited { color: #000; }
 <li><a href="https://www.perplexity.ai/">Perplexity</a></li>
 <li><a href="https://gemini.google.com/app">Gemini</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g1">News and reading</h2>
 <ul>
@@ -52,7 +59,7 @@ a:visited { color: #000; }
 <li><a href="https://edition.cnn.com/">CNN</a></li>
 <li><a href="http://reddit.com/r/eink/">Reddit: e-ink</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g2">Books and libraries</h2>
 <ul>
@@ -63,7 +70,7 @@ a:visited { color: #000; }
 <li><a href="https://onecard.network/client/en_AU/sapubliclibraries">One Card catalogue</a></li>
 <li><a href="https://catalog.slsa.sa.gov.au/">State Library of SA catalogue</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g3">E-reader games and apps</h2>
 <ul>
@@ -71,7 +78,7 @@ a:visited { color: #000; }
 <li><a href="https://kindleplay.com/">KindlePlay Games</a></li>
 <li><a href="https://www.yesssgames.com/">Yesss Games</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g4">Games and puzzles</h2>
 <ul>
@@ -84,7 +91,7 @@ a:visited { color: #000; }
 <li><a href="https://www.thegamegal.com/word-generator/">Game word generator</a></li>
 <li><a href="https://randomwordgenerator.com/">Random word generator</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g5">Jokes</h2>
 <ul>
@@ -94,7 +101,7 @@ a:visited { color: #000; }
 <li><a href="https://www.ducksters.com/jokes/">Ducksters jokes</a></li>
 <li><a href="https://www.enchantedlearning.com/jokes/">Enchanted Learning jokes</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g6">Words and languages</h2>
 <ul>
@@ -103,7 +110,7 @@ a:visited { color: #000; }
 <li><a href="https://literatelanguages.com/chinese/flashcards/">Chinese flashcards</a></li>
 <li><a href="https://www.scholastic.com/teachers/teaching-tools/articles/lessons/story-starters.html">Story starters</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g7">Learning</h2>
 <ul>
@@ -119,14 +126,14 @@ a:visited { color: #000; }
 <li><a href="https://www.amnh.org/explore/ology/marine-biology">OLogy: marine biology</a></li>
 <li><a href="https://australian.museum/learn/dinosaurs/">Dinosaurs</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g8">Scouting and camping</h2>
 <ul>
 <li><a href="https://www.scouts.org.uk/activities/">Scout activities</a></li>
 <li><a href="https://ultimatecampresource.com/camp-games/">Camp games</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g9">Knots</h2>
 <ul>
@@ -136,7 +143,7 @@ a:visited { color: #000; }
 <li><a href="https://www.101knots.com/">101 Knots</a></li>
 <li><a href="https://www.scoutadventures.org.uk/sites/default/files/2018-05/Simple%20Knots%20-%20Factsheet_0.pdf">Simple knots factsheet (PDF)</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g10">Paper folding</h2>
 <ul>
@@ -149,7 +156,7 @@ a:visited { color: #000; }
 <li><a href="https://www.cleverpatch.com.au/ideas/by-product-type/paper-and-card/chatterbox">Chatterbox: Cleverpatch</a></li>
 <li><a href="https://www.laburnumps.vic.edu.au/uploaded_files/media/how_to_make_a_chatterbox.pdf">Chatterbox instructions (PDF)</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
 
 <h2 id="g11">Making and code</h2>
 <ul>
@@ -161,6 +168,64 @@ a:visited { color: #000; }
 <li><a href="https://codepen.io/komakaze/pen/eYrYpBq">CodePen 3</a></li>
 <li><a href="https://codepen.io/komakaze/pen/WNPvWjj">CodePen 4</a></li>
 </ul>
-<a href="#top">Back to top</a>
+<a class="top" href="#top">Back to top</a>
+<script>
+// The Kobo browser ignores #anchor links, so with scripting each group folds
+// shut behind its heading and we scroll there ourselves. ES5 only.
+(function () {
+  var heads = document.getElementsByTagName('h2');
+  var groups = [], open = -1, i;
+
+  function top(el) {
+    var y = 0;
+    while (el) { y += el.offsetTop; el = el.offsetParent; }
+    return y;
+  }
+  function save() {
+    try { localStorage.setItem('avlinks', String(open)); } catch (e) {}
+  }
+  function show(n) {
+    var j, on;
+    open = n;
+    for (j = 0; j < groups.length; j++) {
+      on = j === n;
+      groups[j].list.className = on ? 'open' : '';
+      groups[j].shut.className = on ? 'shut open' : 'shut';
+      groups[j].button.innerHTML = (on ? '&#8722; ' : '+ ') + groups[j].name;
+      groups[j].button.setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+    save();
+  }
+  function add(head, n) {
+    var list = head.nextElementSibling;
+    var button = document.createElement('button');
+    var shut = document.createElement('button');
+    var name = head.innerHTML;
+    button.type = shut.type = 'button';
+    shut.innerHTML = 'Close ' + name;
+    head.innerHTML = '';
+    head.appendChild(button);
+    list.parentNode.insertBefore(shut, list.nextSibling);
+    groups.push({ head: head, list: list, button: button, shut: shut, name: name });
+    button.onclick = function () {
+      show(open === n ? -1 : n);
+      if (open === n) window.scrollTo(0, top(head));
+    };
+    shut.onclick = function () {
+      show(-1);
+      window.scrollTo(0, top(head));
+    };
+  }
+
+  document.documentElement.className = 'js';
+  for (i = 0; i < heads.length; i++) add(heads[i], i);
+
+  // reopen the last group, so coming back from a link lands where you were
+  var was = -1;
+  try { was = parseInt(localStorage.getItem('avlinks'), 10); } catch (e) {}
+  show(was >= 0 && was < groups.length ? was : -1);
+  if (open >= 0) window.scrollTo(0, top(groups[open].head));
+})();
+</script>
 </body>
 </html>
