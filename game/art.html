@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<title>Art sheet</title>
+<style>
+body { margin: 8px; background: #fff; color: #000; font-family: Georgia, serif; font-size: 18px; }
+h2 { clear: both; font-size: 22px; margin: 0; padding: 14px 0 6px; }
+figure { float: left; margin: 0 8px 8px 0; padding: 4px; border: 1px solid #000; text-align: center; }
+canvas { display: block; margin: 0 auto; image-rendering: pixelated; }
+button { font: inherit; min-height: 48px; padding: 0 16px; background: #fff; color: #000; border: 2px solid #000; }
+</style>
+</head>
+<body>
+<p><button type="button" id="bColour">Colour: off</button> <a href="index.html">Back to the game</a></p>
+<div id="sheet"></div>
+
+<script src="js/data.js?v=8"></script>
+<script src="js/rng.js?v=8"></script>
+<script src="js/art.js?v=8"></script>
+<script src="js/rules.js?v=8"></script>
+<script src="js/view.js?v=8"></script>
+<script>
+/* Every drawing in art.js, plus the walls and doors that view.js draws itself.
+   New drawings appear here without changing this page. */
+(function () {
+  var AV = window.AV, T = AV.T, sheet = document.getElementById('sheet');
+
+  function title(text) {
+    var h = document.createElement('h2');
+    h.innerHTML = text;
+    sheet.appendChild(h);
+  }
+  function tile(name, surface, scale) {
+    var f = document.createElement('figure'), c = document.createElement('canvas'), n = document.createElement('figcaption');
+    AV.show(surface, c, scale, window.devicePixelRatio || 1);
+    n.innerHTML = name;
+    f.appendChild(c);
+    f.appendChild(n);
+    sheet.appendChild(f);
+  }
+  function drawing(name) {
+    var s = new AV.Surface(100, 100), x, y;
+    /* a mid grey behind, so white parts and rims can be seen */
+    for (y = 0; y < 100; y++) for (x = 0; x < 100; x++) s.shade(x, y, 0.55);
+    s.art(name, 50, 98, 92);
+    tile(name, s, 1);
+  }
+  /* a decal shown the way the game samples it */
+  function decal(name, marks) {
+    var s = new AV.Surface(100, 100), x, y, m = AV.raster(marks), v;
+    for (y = 0; y < 100; y++) {
+      for (x = 0; x < 100; x++) {
+        v = m[Math.floor(y * 0.64) * 64 + Math.floor(x * 0.64)];
+        s.shade(x, y, v < 0 ? 0.7 : v);
+      }
+    }
+    tile(name, s, 1);
+  }
+  /* a small room, to show a surface as the game draws it */
+  function scene(name, far, dist) {
+    var W = 9, t = [], i, j, s = new AV.Surface(160, 120);
+    for (j = 0; j < W; j++) for (i = 0; i < W; i++) t.push(i > 2 && i < 6 && j > 0 && j < 8 ? 0 : 1);
+    t[4] = far;
+    AV.drawView(s, { w: W, h: W, t: t, x: 4, y: dist, d: 0, hero: '', traps: [], items: [], mons: [], corpses: [] });
+    tile(name, s, 2);
+  }
+
+  function draw() {
+    var k, i;
+    sheet.innerHTML = '';
+    title('Creatures, items, heroes and button icons');
+    for (k in AV.ART) if (AV.ART.hasOwnProperty(k)) drawing(k);
+    title('Wall, floor and ceiling decals');
+    for (k in AV.DECALS) {
+      if (AV.DECALS.hasOwnProperty(k)) for (i = 0; i < AV.DECALS[k].length; i++) decal(k + ' ' + (i + 1), AV.DECALS[k][i]);
+    }
+    title('Walls and doors');
+    scene('wall', T.WALL, 3);
+    scene('door', T.DOOR, 2);
+    scene('open doorway', T.OPEN, 3);
+    scene('sealed door', T.SEALED, 2);
+  }
+
+  document.getElementById('bColour').onclick = function () {
+    AV.colour = !AV.colour;
+    this.innerHTML = 'Colour: ' + (AV.colour ? 'on' : 'off');
+    draw();
+  };
+  draw();
+})();
+</script>
+</body>
+</html>
