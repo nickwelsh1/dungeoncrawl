@@ -6,6 +6,9 @@ A short, turn-based, first-person dungeon crawler in pure black and white, made 
 Upload everything inside `game/` to one folder on your web host. There is nothing to build or install.
 
 - `index.html` is the game.
+- `links.html` is a large-print page of links for e-readers.
+- `lights.html` is an experiment with lighting and dithering, not yet part of the game.
+- `art.html` shows every drawing on one page.
 - `check.html` is a device check. Open it first on a new e-reader: it shows the browser, screen size and what is supported.
 
 ### Cloudflare Pages
@@ -31,16 +34,18 @@ Then open http://localhost:8123
 | Forward / back | W / S or up / down arrows |
 | Step left / right | A / D |
 | Attack, Skill, Potion | Space, F, P |
-| Use (pick up, doors, shrine, stairs, or wait) | U |
+| Use (pick up, open or close doors, shrine, stairs, or wait) | U |
 | Map, Menu | M, Esc |
+| Hero and inventory (or tap your health) | I |
 
 The game saves after every move where the browser allows it. **Menu > Refresh screen** clears ghosting. The dungeon number rebuilds the same dungeon, so it can be shared.
 
 ## Change it
+- `game/js/story.js`: story pages and death messages
 - `game/js/data.js`: hero and monster numbers
 - `game/js/dungeon.js`: room layout and contents
 - `game/js/rules.js`: turns and combat
-- `game/js/art.js`: all pictures, drawn from simple shapes
+- `game/js/art.js`: all pictures and wall and floor decals, drawn from simple shapes
 - `game/js/view.js`: first-person view and map
 - `game/js/main.js`: screens, buttons, layout, saving
 
