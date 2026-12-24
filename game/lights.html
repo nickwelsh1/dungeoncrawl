@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<title>Light and dither test</title>
+<style>
+body { margin: 0 auto; max-width: 732px; padding: 8px; background: #fff; color: #000; font-family: Georgia, serif; font-size: 20px; text-align: center; }
+canvas { display: block; margin: 0 auto; image-rendering: pixelated; }
+button { font-family: inherit; font-size: 20px; min-height: 54px; margin: 0 0 6px; padding: 4px 6px; background: #fff; color: #000; border: 2px solid #000; border-radius: 0; -webkit-appearance: none; }
+.row button { float: left; width: 24%; margin-right: 1.33%; }
+.row button:nth-child(4n) { margin-right: 0; }
+.row { overflow: hidden; }
+button.on { background: #000; color: #fff; }
+h2 { font-size: 22px; margin: 8px 0 4px; }
+#info { min-height: 2.6em; margin: 4px 0; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<p id="info"></p>
+<div class="row">
+  <button type="button" id="bTurnL">Turn left</button>
+  <button type="button" id="bFwd">Forward</button>
+  <button type="button" id="bBack">Back</button>
+  <button type="button" id="bTurnR">Turn right</button>
+  <button type="button" id="bDither">Next dither</button>
+  <button type="button" id="bTime">Next time</button>
+  <button type="button" id="bRoof">Roof</button>
+  <button type="button" id="bStep">Flicker / move</button>
+</div>
+<h2>Lights (tap to switch on or off)</h2>
+<div class="row" id="lights"></div>
+<h2>Every dither, same gradient</h2>
+<canvas id="swatch"></canvas>
+<p><a href="index.html">Back to the game</a></p>
+
+<script src="js/data.js?v=8"></script>
+<script src="js/art.js?v=8"></script>
+<script src="js/view.js?v=8"></script>
+<script>
+/* A stand-alone experiment: work out a brightness (0 to 1) for every dot from the
+   lights that reach it, then turn that into black and white in various ways. */
+(function () {
+  var AV = window.AV;
+  var MAP = [
+    '###########',
+    '#.........#',
+    '#..#...#..#',
+    '#.........#',
+    '#.........#',
+    '#....#....#',
+    '#..~~.....#',
+    '#..~~..#..#',
+    '#.........#',
+    '###########'
+  ];
+  var W = 232, H = 174;
+  var cam = { x: 4.5, y: 7.5, d: 0 };
+  var DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  var open = false, time = 2, dither = 1, tick = 0;
+
+  /* x, y in squares; z is height (0 floor, 1 ceiling); p = strength, r = reach */
+  var LIGHTS = [
+    { name: 'Torch', on: true, at: [[4.5, 1.12, 0.65]], p: 1.1, r: 6.5, flicker: 0.25, glyph: 'flame' },
+    { name: 'Lantern', on: false, at: [[7.5, 5.5, 0.45]], p: 0.9, r: 5, bars: true, glyph: 'lamp' },
+    { name: 'Campfire', on: false, at: [[5.5, 3.5, 0.12]], p: 1.2, r: 5, flicker: 0.35, glyph: 'fire' },
+    { name: 'Fire pit', on: false, at: [[3.5, 4.5, 0.02]], p: 1.1, r: 4, flicker: 0.2, rim: 0.55, glyph: 'pit' },
+    { name: 'Fire arrow', on: false, at: [[6.5, 7.5, 0.5]], p: 0.9, r: 2.8, flies: true, glyph: 'arrow' },
+    { name: 'Magic', on: false, at: [[8.5, 2.5, 0.5]], p: 0.9, r: 4, rings: true, glyph: 'orb' },
+    { name: 'Glow worms', on: false, at: [[2.5, 1.3, 0.95], [1.4, 2.6, 0.95], [3.4, 1.2, 0.9], [8.6, 4.6, 0.95]], p: 0.45, r: 1.8, glyph: 'worms' },
+    { name: 'Lava', on: false, at: [[4.0, 7.0, 0.05], [4.0, 7.0, 0.05]], p: 0.8, r: 3.8, glyph: '' }
+  ];
+  /* sun or moon: compass direction it comes from, height as rise per square,
+     strength, light from the sky in general, and how pale the sky is */
+  var TIMES = [
+    { name: 'Daybreak', dir: [1, 0.25], rise: 0.45, p: 0.45, amb: 0.2, sky: 0.6, orb: 'sun' },
+    { name: 'Day', dir: [0.6, -0.8], rise: 1.1, p: 0.55, amb: 0.22, sky: 0.8, orb: 'sun' },
+    { name: 'Noon', dir: [0.15, 1], rise: 2.6, p: 0.7, amb: 0.3, sky: 1, orb: 'sun' },
+    { name: 'Gloaming', dir: [-1, 0.2], rise: 0.4, p: 0.35, amb: 0.15, sky: 0.32, orb: 'sun' },
+    { name: 'Witching hour', dir: [-0.4, -0.9], rise: 0.8, p: 0.25, amb: 0.04, sky: 0.03, orb: 'moon' }
+  ];
+
+  function hash(a, b) { var n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); }
+  function solid(x, y) { return MAP[Math.floor(y)].charAt(Math.floor(x)) === '#'; }
+  function lava(x, y) {
+    return LIGHTS[7].on && MAP[Math.floor(y)].charAt(Math.floor(x)) === '~';
+  }
+
+  /* is there a clear line across the floor plan? (walls and pillars cast shadows) */
+  function clear(ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay, n = Math.ceil(Math.sqrt(dx * dx + dy * dy) * 7), i;
+    for (i = 1; i < n; i++) if (solid(ax + dx * i / n, ay + dy * i / n)) return false;
+    return true;
+  }
+  /* open roof: walk toward the sun until above the walls, or blocked */
+  function sunlit(x, y, z, t) {
+    var len = Math.sqrt(t.dir[0] * t.dir[0] + t.dir[1] * t.dir[1]), sx = t.dir[0] / len, sy = t.dir[1] / len;
+    while (z < 1) {
+      x += sx * 0.12; y += sy * 0.12; z += t.rise * 0.12;
+      if (z < 1 && solid(x, y)) return false;
+    }
+    return true;
+  }
+
+  /* brightness at a point; (nx, ny, nz) is the way the surface faces */
+  function light(x, y, z, nx, ny, nz) {
+    var t = TIMES[time], sum = open ? t.amb : 0.05, i, j, L, a, dx, dy, dz, d, face, v, r;
+    if (open) {
+      a = Math.sqrt(t.dir[0] * t.dir[0] + t.dir[1] * t.dir[1] + t.rise * t.rise);
+      face = (t.dir[0] * nx + t.dir[1] * ny + t.rise * nz) / a;
+      if (face > 0 && sunlit(x + nx * 0.02, y + ny * 0.02, z, t)) sum += t.p * (0.3 + 0.7 * face);
+    }
+    for (i = 0; i < LIGHTS.length; i++) {
+      L = LIGHTS[i];
+      if (!L.on) continue;
+      r = L.r * (L.flicker ? 1 - L.flicker * hash(tick, i) : 1);
+      for (j = 0; j < L.at.length; j++) {
+        a = L.at[j];
+        dx = a[0] - x; dy = a[1] - y; dz = a[2] - z;
+        d = dx * dx + dy * dy + dz * dz;
+        if (d >= r * r) continue;
+        d = Math.sqrt(d);
+        face = (dx * nx + dy * ny + dz * nz) / (d || 1);
+        if (face <= 0) face = i === 7 && nz < 0 ? 0.5 : 0;
+        if (!face || !clear(x + nx * 0.02, y + ny * 0.02, a[0], a[1])) continue;
+        v = L.p * (1 - d / r) * (1 - d / r) * (0.45 + 0.55 * face) * 1.6;
+        if (L.rim && z < 0.05 && d < L.rim) v *= 0.15;                      /* shadow of the pit's rim */
+        if (L.bars && Math.abs(Math.sin(Math.atan2(dy, dx) * 4)) < 0.22) v *= 0.3;   /* lantern cage */
+        if (L.rings) v *= 0.75 + 0.45 * Math.sin(d * 7 - tick);
+        sum += v;
+      }
+    }
+    return sum > 1 ? 1 : sum;
+  }
+
+  /* ---- ways of turning brightness into black and white ---- */
+  var B2 = [0, 2, 3, 1];
+  var B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  var DOT = [12, 5, 6, 13, 4, 0, 1, 7, 11, 3, 2, 8, 15, 10, 9, 14];
+  function b8(x, y) { return 4 * B4[(y & 3) * 4 + (x & 3)] + B2[((y >> 2) & 1) * 2 + ((x >> 2) & 1)]; }
+  var DITHERS = [
+    ['Bayer 2x2: coarse and bold, 5 levels', function (x, y) { return (B2[(y & 1) * 2 + (x & 1)] + 0.5) / 4; }],
+    ['Bayer 4x4: what the game uses now', function (x, y) { return (B4[(y & 3) * 4 + (x & 3)] + 0.5) / 16; }],
+    ['Bayer 8x8: smoother gradients', function (x, y) { return (b8(x, y) + 0.5) / 64; }],
+    ['Halftone dots: like newsprint', function (x, y) { return (DOT[(y & 3) * 4 + (x & 3)] + 0.5) / 16; }],
+    ['Gradient noise: smooth, little pattern', function (x, y) { var n = 0.06711056 * x + 0.00583715 * y; n = 52.9829189 * (n - Math.floor(n)); return n - Math.floor(n); }],
+    ['Stipple: random grain', function (x, y) { return hash(x, y); }],
+    ['Line hatching: engraved look', function (x, y) { return (((x + y) % 6) + 0.5) / 6; }],
+    ['Cross-hatching: pen and ink', function (x, y) { var a = ((x + y) % 7) / 7, b = ((x - y + 700) % 7) / 7; return Math.min(a, b) * 0.9 + 0.07; }],
+    ['Floyd-Steinberg: finest detail, shimmers when moving', null]
+  ];
+  /* grey is an array of w x h values from 0 to 1; returns 0 or 1 for each */
+  function toBits(grey, w, h, kind, px) {
+    var x, y, i, v, o, e, f = DITHERS[kind][1];
+    if (!f) e = grey.slice(0);
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x;
+        if (f) { v = grey[i]; px[i] = v >= 0.985 || (v > 0.012 && v > f(x, y)) ? 1 : 0; continue; }
+        o = e[i] > 0.5 ? 1 : 0;
+        v = e[i] - o;
+        px[i] = o;
+        if (x + 1 < w) e[i + 1] += v * 7 / 16;
+        if (y + 1 < h) {
+          if (x > 0) e[i + w - 1] += v * 3 / 16;
+          e[i + w] += v * 5 / 16;
+          if (x + 1 < w) e[i + w + 1] += v / 16;
+        }
+      }
+    }
+  }
+
+  /* ---- the picture ---- */
+  function render() {
+    var t = TIMES[time], grey = [], zbuf = [], sf = new AV.Surface(W, H);
+    var fx = DX[cam.d], fy = DY[cam.d], qx = -fy, qy = fx, FX = W * 0.62, FY = H * 0.5, MID = H / 2;
+    var ex = cam.x - 0.3 * fx, ey = cam.y - 0.3 * fy;
+    var c, y, k, rx, ry, mx, my, ax, ay, sx, sy, tx, ty, z, side, hx, hy, u, v, top, bot, hh, nx, ny, wx, wy, alb, g, row;
+
+    for (c = 0; c < W; c++) {
+      k = (c + 0.5 - W / 2) / FX;
+      rx = fx + qx * k; ry = fy + qy * k;
+      mx = Math.floor(ex); my = Math.floor(ey);
+      ax = rx ? Math.abs(1 / rx) : 1e9; ay = ry ? Math.abs(1 / ry) : 1e9;
+      sx = rx < 0 ? -1 : 1; sy = ry < 0 ? -1 : 1;
+      tx = (rx < 0 ? ex - mx : mx + 1 - ex) * ax; ty = (ry < 0 ? ey - my : my + 1 - ey) * ay;
+      do {
+        if (tx < ty) { z = tx; tx += ax; mx += sx; side = 0; } else { z = ty; ty += ay; my += sy; side = 1; }
+      } while (MAP[my].charAt(mx) !== '#');
+      zbuf.push(z);
+      hx = ex + rx * z; hy = ey + ry * z;
+      u = side ? hx : hy; u -= Math.floor(u);
+      nx = side ? 0 : -sx; ny = side ? -sy : 0;
+      hh = FY / z; top = Math.round(MID - hh); bot = Math.round(MID + hh);
+      for (y = 0; y < H; y++) {
+        if (y >= top && y <= bot) {                      /* wall */
+          v = (y - top) / (bot - top || 1);
+          row = Math.floor(v * 6);
+          alb = (v * 6) % 1 < 0.09 || ((u * 2.5 + (row & 1) * 0.5) % 1) < 0.04 ? 0.25 : 0.9 + 0.1 * hash(row, Math.floor(u * 2.5) + mx * 7 + my);
+          g = light(hx, hy, 1 - v, nx, ny, 0) * alb;
+        } else {
+          z = FY / Math.abs(y + 0.5 - MID);
+          wx = ex + rx * z; wy = ey + ry * z;
+          if (wx < 1 || wy < 1 || wx >= MAP[0].length - 1 || wy >= MAP.length - 1) g = 0;
+          else if (y > MID) {                            /* floor */
+            if (lava(wx, wy)) g = Math.abs(Math.sin(wx * 7 + Math.sin(wy * 5 + tick)) + Math.sin(wy * 8)) < 0.45 ? 1 : 0.22;
+            else g = light(wx, wy, 0, 0, 0, 1) * ((Math.floor(wx) + Math.floor(wy)) & 1 ? 0.75 : 0.95);
+          } else if (open) {                             /* sky */
+            g = t.sky + (y / MID) * 0.12;
+            if (time === 4 && hash(c + cam.d * 997, y) > 0.992) g = 1;
+          } else g = light(wx, wy, 1, 0, 0, -1) * 0.7;   /* ceiling */
+        }
+        grey[y * W + c] = g > 1 ? 1 : g;
+      }
+    }
+    if (open) orb(grey, t, fx, fy, qx, qy, FX, MID, zbuf, FY);
+    toBits(grey, W, H, dither, sf.px);
+    sprites(sf, ex, ey, fx, fy, qx, qy, FX, FY, MID, zbuf);
+    show(sf, document.getElementById('view'), 3);
+  }
+
+  /* the sun or moon, when it is in front of you and above the far wall */
+  function orb(grey, t, fx, fy, qx, qy, FX, MID, zbuf, FY) {
+    var f = t.dir[0] * fx + t.dir[1] * fy, l = t.dir[0] * qx + t.dir[1] * qy, cx, cy, x, y, d, R = 9;
+    if (f <= 0.3) return;
+    cx = W / 2 + l / f * FX; cy = Math.max(12, MID - 24 - t.rise * 22);
+    for (y = Math.floor(cy - R); y <= cy + R; y++) {
+      for (x = Math.floor(cx - R); x <= cx + R; x++) {
+        if (x < 0 || x >= W || y < 0 || y >= MID - FY / zbuf[x]) continue;
+        d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+        if (d > R * R) continue;
+        if (t.orb === 'moon' && (x - cx - 5) * (x - cx - 5) + (y - cy + 3) * (y - cy + 3) < R * R) continue;
+        grey[y * W + x] = d > (R - 2) * (R - 2) && t.sky > 0.5 ? 0 : 1;
+      }
+    }
+  }
+
+  /* little pictures of the light sources themselves */
+  function sprites(sf, ex, ey, fx, fy, qx, qy, FX, FY, MID, zbuf) {
+    var list = [], i, j, L, a, f, l;
+    for (i = 0; i < LIGHTS.length; i++) {
+      L = LIGHTS[i];
+      if (!L.on || !L.glyph) continue;
+      for (j = 0; j < L.at.length; j++) {
+        a = L.at[j];
+        f = (a[0] - ex) * fx + (a[1] - ey) * fy; l = (a[0] - ex) * qx + (a[1] - ey) * qy;
+        if (f > 0.5) list.push({ g: L.glyph, f: f, x: W / 2 + l / f * FX, y: MID - (a[2] - 0.5) * 2 * FY / f, s: FY / f });
+      }
+    }
+    list.sort(function (p, q) { return q.f - p.f; });
+    sf.z = zbuf;
+    for (i = 0; i < list.length; i++) { sf.depth = list[i].f - 0.2; glyph(sf, list[i]); }
+    sf.z = null;
+  }
+  function glyph(sf, o) {
+    var x = o.x, y = o.y, s = o.s, i, a, b;
+    function shape(shade, p) {
+      var q = [], n;
+      for (n = 0; n < p.length; n += 2) q.push(x + p[n] * s, y + p[n + 1] * s);
+      sf.fill(q, shade);
+      for (n = 0; n < q.length; n += 2) sf.line(q[n], q[n + 1], q[(n + 2) % q.length], q[(n + 3) % q.length], 1, 0);
+    }
+    function flame(k, h) {
+      var w = (hash(tick, k) - 0.5) * 0.06;
+      shape(1, [k - 0.09, 0, k - 0.03, -h * 0.5, k + w, -h, k + 0.04, -h * 0.5, k + 0.09, 0, k, 0.05]);
+      shape(0.5, [k - 0.035, -0.02, k, -h * 0.45, k + 0.035, -0.02]);
+    }
+    if (o.g === 'flame') { shape(0.2, [-0.03, 0.05, 0.03, 0.05, 0.02, 0.3, -0.02, 0.3]); flame(0, 0.3); }
+    if (o.g === 'fire') { shape(0.2, [-0.22, 0.02, 0.2, 0.12, 0.22, 0.06, -0.2, -0.04]); shape(0.2, [0.22, 0.02, -0.2, 0.12, -0.22, 0.06, 0.2, -0.04]); flame(-0.09, 0.22); flame(0.09, 0.2); flame(0, 0.36); }
+    if (o.g === 'pit') { flame(-0.12, 0.18); flame(0.12, 0.2); flame(0, 0.28); shape(0.35, [-0.34, -0.03, 0.34, -0.03, 0.28, 0.1, -0.28, 0.1]); }
+    if (o.g === 'lamp') { shape(1, [-0.09, -0.12, 0.09, -0.12, 0.09, 0.12, -0.09, 0.12]); shape(0, [-0.12, -0.18, 0.12, -0.18, 0.09, -0.12, -0.09, -0.12]); sf.line(x, y - 0.12 * s, x, y + 0.12 * s, 1, 0); shape(0, [-0.11, 0.12, 0.11, 0.12, 0.11, 0.16, -0.11, 0.16]); }
+    if (o.g === 'arrow') { sf.line(x - 0.35 * s, y + 0.04 * s, x + 0.12 * s, y, 2, 0); shape(0, [-0.35, 0.04, -0.45, -0.04, -0.3, 0.02, -0.45, 0.12]); flame(0.15, 0.2); }
+    if (o.g === 'orb') {
+      for (i = 0; i < 8; i++) { a = i * Math.PI / 4 + tick * 0.3; sf.line(x + Math.cos(a) * 0.14 * s, y + Math.sin(a) * 0.14 * s, x + Math.cos(a) * 0.24 * s, y + Math.sin(a) * 0.24 * s, 1, 1); }
+      shape(1, [-0.1, 0, -0.07, -0.07, 0, -0.1, 0.07, -0.07, 0.1, 0, 0.07, 0.07, 0, 0.1, -0.07, 0.07]);
+    }
+    if (o.g === 'worms') {
+      for (i = 0; i < 14; i++) {
+        a = Math.round(x + (hash(i, 3) - 0.5) * 0.9 * s); b = Math.round(y + hash(i, 4) * 0.18 * s);
+        if (hash(i, tick + 9) > 0.15) { sf.set(a, b, 1); sf.set(a + 1, b, 1); sf.set(a, b + 1, 1); sf.set(a - 1, b, 0); sf.set(a + 2, b, 0); }
+      }
+    }
+  }
+
+  /* one dot of the picture = a whole number of screen dots, also on Kobo */
+  function show(sf, canvas, most) {
+    var box = Math.min(document.body.clientWidth - 16, 716), r = window.devicePixelRatio || 1;
+    var ww = document.documentElement.clientWidth, scale;
+    if (r === 1 && /Kobo/.test(navigator.userAgent) && screen.width > ww) r = screen.width / ww;
+    scale = Math.max(1, Math.min(most, Math.floor(box * r / sf.w)));
+    AV.show(sf, canvas, scale, r);
+  }
+
+  function swatches() {
+    var w = 232, band = 22, h = band * DITHERS.length, sf = new AV.Surface(w, h), k, x, y, grey, bits;
+    for (k = 0; k < DITHERS.length; k++) {
+      grey = []; bits = [];
+      for (y = 0; y < band - 4; y++) for (x = 0; x < w; x++) grey.push(x / (w - 1));
+      toBits(grey, w, band - 4, k, bits);
+      for (y = 0; y < band - 4; y++) for (x = 0; x < w; x++) sf.px[(k * band + y) * w + x] = bits[y * w + x];
+    }
+    show(sf, document.getElementById('swatch'), 3);
+  }
+
+  function refresh() {
+    var names = [], i;
+    for (i = 0; i < LIGHTS.length; i++) document.getElementById('L' + i).className = LIGHTS[i].on ? 'on' : '';
+    document.getElementById('bRoof').innerHTML = open ? 'Close roof' : 'Open roof';
+    var t0 = new Date().getTime();
+    render();
+    document.getElementById('info').innerHTML = (dither + 1) + '. ' + DITHERS[dither][0] + '<br>' +
+      (open ? TIMES[time].name : 'Roof closed') + ' &middot; drawn in ' + (new Date().getTime() - t0) + ' ms';
+    return names;
+  }
+  function on(id, fn) { document.getElementById(id).onclick = function () { fn(); refresh(); }; }
+  function walk(n) {
+    var x = cam.x + DX[cam.d] * n, y = cam.y + DY[cam.d] * n;
+    if (!solid(x, y)) { cam.x = x; cam.y = y; }
+  }
+
+  LIGHTS.forEach(function (L, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'L' + i; b.innerHTML = L.name;
+    document.getElementById('lights').appendChild(b);
+    on('L' + i, function () { L.on = !L.on; });
+  });
+  on('bTurnL', function () { cam.d = (cam.d + 3) % 4; });
+  on('bTurnR', function () { cam.d = (cam.d + 1) % 4; });
+  on('bFwd', function () { walk(1); });
+  on('bBack', function () { walk(-1); });
+  on('bDither', function () { dither = (dither + 1) % DITHERS.length; });
+  on('bTime', function () { if (open) time = (time + 1) % TIMES.length; else open = true; });
+  on('bRoof', function () { open = !open; });
+  on('bStep', function () {
+    var a = LIGHTS[4].at[0];
+    tick++;
+    a[1] -= 1; if (a[1] < 1.5) a[1] = 7.5;
+  });
+
+  swatches();
+  refresh();
+})();
+</script>
+</body>
+</html>
