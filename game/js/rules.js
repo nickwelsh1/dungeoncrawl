@@ -23,7 +23,7 @@
       key: false, crown: false, weapon: false, armour: false, prayed: false,
       x: D.start.x, y: D.start.y, d: D.start.d, over: '',
       w: D.w, h: D.h, t: D.t, roomAt: D.roomAt, rooms: D.rooms,
-      mons: D.mons, items: D.items, traps: D.traps, seen: [],
+      mons: D.mons, items: D.items, traps: D.traps, corpses: [], seen: [],
       msgs: ['You enter the Ashen Vault.', 'Find the key, slay the Warden,', 'and bring back the Ember Crown.']
     };
     for (i = 0; i < S.w * S.h; i++) S.seen.push(0);
@@ -52,7 +52,7 @@
   }
 
   /* walking distance from the hero to every square; -1 where there is no way */
-  function distMap(S, tx, ty) {
+  function distMap(S, tx, ty, doors) {
     var d = [], q = [ty * S.w + tx], i, c, n, head = 0;
     for (i = 0; i < S.w * S.h; i++) d.push(-1);
     d[q[0]] = 0;
@@ -60,7 +60,7 @@
       c = q[head++];
       for (i = 0; i < 4; i++) {
         n = c + DX[i] + DY[i] * S.w;
-        if (d[n] < 0 && walkable(S.t[n])) { d[n] = d[c] + 1; q.push(n); }
+        if (d[n] < 0 && (walkable(S.t[n]) || (doors && S.t[n] === T.DOOR))) { d[n] = d[c] + 1; q.push(n); }
       }
     }
     return d;
@@ -75,6 +75,8 @@
     if (m.hp > 0) return;
     S.mons.splice(S.mons.indexOf(m), 1);
     S.kills++;
+    if (!S.corpses) S.corpses = [];   /* games saved before corpses existed */
+    S.corpses.push({ k: m.k, x: m.x, y: m.y });
     if (m.k === 'warden') {
       say(S, 'The Warden falls! A crown gleams.');
       S.items.push({ k: 'crown', x: m.x, y: m.y });
@@ -150,12 +152,18 @@
     }
   }
 
-  function enter(S) {
-    var i, tr;
-    for (i = 0; i < S.traps.length; i++) {
-      tr = S.traps[i];
-      if (tr.x !== S.x || tr.y !== S.y) continue;
+  /* removes the trap on a square, if there is one; each goes off only once */
+  function spring(S, x, y) {
+    for (var i = 0; i < S.traps.length; i++) {
+      if (S.traps[i].x !== x || S.traps[i].y !== y) continue;
       S.traps.splice(i, 1);
+      return true;
+    }
+    return false;
+  }
+
+  function enter(S) {
+    if (spring(S, S.x, S.y)) {
       if (S.hero === 'rogue') {
         say(S, 'You disarm a dart trap.');
       } else {
@@ -163,7 +171,6 @@
         say(S, 'A dart trap! You take ' + dmg + ' damage.');
         hurtHero(S, dmg, 'a dart trap');
       }
-      break;
     }
   }
 
@@ -194,7 +201,15 @@
     if (t === T.SEALED) {
       if (!S.key) { say(S, 'Sealed. It needs a key.'); return false; }
       S.t[i] = T.OPEN;
+      S.iron = i;
       say(S, 'The key turns. Heat rolls out.');
+      return true;
+    }
+    if (t === T.OPEN) {
+      if (i === S.iron) { say(S, 'The iron door is too heavy to move.'); return false; }
+      if (S.items.some(function (it) { return it.x === x && it.y === y; })) { say(S, 'Something lies in the doorway.'); return false; }
+      S.t[i] = T.DOOR;
+      say(S, 'You close the door.');
       return true;
     }
     if (t === T.SHRINE) {
@@ -335,12 +350,49 @@
         best = dist[n]; bx = m.x + DX[i]; by = m.y + DY[i];
       }
     }
-    if (best < here) { m.x = bx; m.y = by; }
+    if (best < here && tile(S, bx, by) === T.DOOR) {
+      S.t[by * S.w + bx] = T.OPEN;   /* opening takes the foe's turn */
+      say(S, 'A door creaks open.');
+    } else if (best < here) {
+      m.x = bx; m.y = by;
+      if (spring(S, bx, by)) hurtMonster(S, m, R.int(S.rng, 2, 5), 'A dart trap hits');
+    }
+  }
+
+  function side(S, x, y) {
+    var r = (S.d + 1) % 4, f = (x - S.x) * DX[S.d] + (y - S.y) * DY[S.d], l = (x - S.x) * DX[r] + (y - S.y) * DY[r];
+    if (Math.abs(f) >= Math.abs(l)) return f > 0 ? 'ahead' : 'behind you';
+    return l > 0 ? 'to your right' : 'to your left';
+  }
+
+  /* now and then, a sound from something within 6 squares: atmosphere and a hint */
+  function listen(S) {
+    var i, m, n, x, y, near = null, best = 7;
+    if (S.msgs.length > 2) return;   /* never crowd out the fighting */
+    for (i = 0; i < S.mons.length; i++) {
+      m = S.mons[i];
+      n = Math.abs(m.x - S.x) + Math.abs(m.y - S.y);
+      if (n < 2 || n >= best || (side(S, m.x, m.y) === 'ahead' && sees(S, m))) continue;
+      near = m; best = n;
+    }
+    if (near && (S.heard === undefined || S.turn - S.heard >= 3) && R.chance(S.rng, 0.7)) {
+      S.heard = S.turn;
+      say(S, AV.MONSTERS[near.k].sound + ' ' + side(S, near.x, near.y) + '.');
+      return;
+    }
+    i = S.t.indexOf(T.SHRINE);
+    if (i < 0 || (S.dripped !== undefined && S.turn - S.dripped < 8)) return;
+    x = i % S.w; y = Math.floor(i / S.w);
+    n = Math.abs(x - S.x) + Math.abs(y - S.y);
+    if (n > 1 && n <= 6 && R.chance(S.rng, 0.7)) {
+      S.dripped = S.turn;
+      say(S, 'Water trickles ' + side(S, x, y) + '.');
+    }
   }
 
   /* cmd: left right fwd back sl sr attack skill potion use. Turning is free. */
   AV.act = function (S, cmd) {
-    var spent = false, dist, list, i;
+    var spent = false, dist, doorDist, list, i;
     if (S.over) return;
     S.msgs = [];
     if (cmd === 'left') S.d = (S.d + 3) % 4;
@@ -356,12 +408,14 @@
     if (spent && !S.over) {
       S.turn++;
       dist = distMap(S, S.x, S.y);
+      doorDist = distMap(S, S.x, S.y, true);
       list = S.mons.slice(0);
-      for (i = 0; i < list.length && !S.over; i++) monsterTurn(S, list[i], dist);
+      for (i = 0; i < list.length && !S.over; i++) monsterTurn(S, list[i], AV.MONSTERS[list[i].k].noHands ? dist : doorDist);
       if (S.vanish) {
         S.vanish--;
         if (!S.vanish) { S.vanishHit = 0; say(S, 'You step out of the shadows.'); }
       }
+      if (!S.over) listen(S);
     }
     look(S);
   };

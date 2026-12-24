@@ -37,11 +37,11 @@
   AV.HERO_IDS = ['warrior', 'rogue', 'wizard', 'cleric'];
 
   AV.MONSTERS = {
-    rat: { name: 'Gloom Rat', hp: 9, dmg: [2, 5], hit: 0.8 },
-    goblin: { name: 'Mire Goblin', hp: 14, dmg: [3, 6], hit: 0.8 },
-    bones: { name: 'Bone Sentry', hp: 18, dmg: [4, 7], hit: 0.75 },
-    shambler: { name: 'Spore Shambler', hp: 24, dmg: [6, 10], hit: 0.8, slow: true },
-    warden: { name: 'Cinder Warden', hp: 60, dmg: [5, 8], hit: 0.8, boss: true }
+    rat: { name: 'Gloom Rat', sound: 'Tiny claws skitter', noHands: true, hp: 9, dmg: [2, 5], hit: 0.8 },
+    goblin: { name: 'Mire Goblin', sound: 'Something snickers', hp: 14, dmg: [3, 6], hit: 0.8 },
+    bones: { name: 'Bone Sentry', sound: 'Dry bones clack', hp: 18, dmg: [4, 7], hit: 0.75 },
+    shambler: { name: 'Spore Shambler', sound: 'Something heavy squelches', hp: 24, dmg: [6, 10], hit: 0.8, slow: true },
+    warden: { name: 'Cinder Warden', sound: 'Iron scrapes on stone', hp: 60, dmg: [5, 8], hit: 0.8, boss: true }
   };
 
   AV.POTION_HEAL = 14;

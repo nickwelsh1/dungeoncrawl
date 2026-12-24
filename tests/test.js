@@ -126,6 +126,40 @@ function testRuns() {
   console.log('ok  every hero can win, none always wins');
 }
 
+function testTraps() {
+  var S = AV.newGame(5, 'warrior'), d, x, y, m;
+  for (d = 0; d < 4; d++) {
+    x = S.x + AV.DX[d]; y = S.y + AV.DY[d];
+    if (AV.tile(S, x, y) === T.FLOOR && AV.tile(S, x + AV.DX[d], y + AV.DY[d]) === T.FLOOR) break;
+  }
+  assert(d < 4, 'no straight run from the start');
+  m = { k: 'rat', x: x + AV.DX[d], y: y + AV.DY[d], hp: 1, awake: true, wait: 0, wind: 0 };
+  S.mons = [m];
+  S.traps = [{ x: x, y: y }];
+  AV.act(S, 'use');
+  assert.strictEqual(S.mons.length, 0, 'trap kills the foe');
+  assert.strictEqual(S.traps.length, 0, 'trap is used up');
+  assert.deepStrictEqual(S.corpses, [{ k: 'rat', x: x, y: y }]);
+  console.log('ok  traps hurt foes, and the dead leave a corpse');
+}
+
+function testDoors() {
+  ['rat', 'bones'].forEach(function (kind) {
+    var S = AV.newGame(5, 'warrior'), i, door;
+    /* a corridor: hero, door, one square, foe */
+    for (i = 0; i < S.t.length; i++) S.t[i] = T.WALL;
+    for (i = 1; i <= 4; i++) S.t[S.w + i] = T.FLOOR;
+    door = S.w + 2;
+    S.t[door] = T.OPEN; S.x = 1; S.y = 1; S.d = 1; S.items = []; S.traps = [];
+    S.mons = [{ k: kind, x: 4, y: 1, hp: 9, awake: true, wait: 0, wind: 0 }];
+    AV.act(S, 'use');
+    assert.strictEqual(S.t[door], T.DOOR, 'the door closes');
+    for (i = 0; i < 4; i++) { S.d = 0; AV.act(S, 'use'); }
+    assert.strictEqual(S.t[door], kind === 'rat' ? T.DOOR : T.OPEN, kind + ' and the door');
+  });
+  console.log('ok  closed doors stop rats, not foes with hands');
+}
+
 function testSave() {
   var A = AV.newGame(77, 'cleric'), B, i, cmds = ['fwd', 'sl', 'fwd', 'right', 'fwd', 'use', 'sr', 'fwd', 'back'];
   for (i = 0; i < 40; i++) AV.act(A, cmds[i % 9]);
@@ -152,6 +186,8 @@ function testDrawing() {
 if (require.main === module) {
   testDungeons();
   testDrawing();
+  testTraps();
+  testDoors();
   testSave();
   testRuns();
 }

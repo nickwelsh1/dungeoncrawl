@@ -29,6 +29,11 @@ button:focus-visible { outline: 3px solid #000; outline-offset: -7px; }
 .screen > button { display: block; width: 100%; padding: 0.65em 0.4em; margin: 0.4em 0; }
 
 #help p { text-align: left; }
+#sheet table { width: 100%; border-collapse: collapse; }
+#sheet th, #sheet td { text-align: left; padding: 0.05em 0.3em; border-bottom: 1px solid #000; }
+#sheet th { width: 22%; }
+#sheet td { width: 28%; }
+#sheet > button { padding: 0.45em 0.4em; }
 #play { padding: 0; position: relative; overflow: hidden; }
 #status, #view, #log, #pad { position: absolute; }
 #status { overflow: hidden; }
@@ -38,7 +43,7 @@ button:focus-visible { outline: 3px solid #000; outline-offset: -7px; }
 .bar { display: inline-block; width: 5em; height: 0.6em; border: 2px solid #000; vertical-align: middle; }
 .bar span { display: block; height: 100%; background: #000; }
 #log { overflow: hidden; text-align: center; }
-#log div { white-space: nowrap; }
+#log button { display: inline-block; padding: 0 0.6em; line-height: 1.05; font-weight: bold; vertical-align: baseline; }
 #log .foe { font-weight: bold; }
 #pad button { position: absolute; }
 #pad .off { border-style: dashed; }
@@ -50,6 +55,12 @@ button:focus-visible { outline: 3px solid #000; outline-offset: -7px; }
 
 #seedValue { font-size: 2em; border-bottom: 3px solid #000; margin: 0.2em 20%; }
 #seedKeys button { width: 30%; margin: 1%; padding: 0.5em 0; font-size: 1.3em; }
+#scoreList { width: 100%; border-collapse: collapse; font-size: 0.8em; text-align: left; }
+#scoreList th, #scoreList td { border-bottom: 1px solid #000; padding: 0.1em 0.3em; vertical-align: top; }
+#scoreList th { text-align: right; width: 4em; }
+#storyText p { text-align: left; }
+#story > button, #scores > button { padding: 0.45em 0.4em; }
+
 /* wide screens: menus use two columns so they fit without scrolling */
 .wide h1, .wide h2 { margin: 0.2em 0; }
 .wide #titleArt { float: left; }

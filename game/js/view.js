@@ -11,21 +11,48 @@
   var BACK = 0.4;     /* the eye sits this far behind the middle of its square */
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
+  /* Colour, when switched on: every dot also remembers what it is part of, and
+     gets that material's dark or light colour in place of black or white. */
+  var PALETTE = [
+    ['000000', 'ffffff'],  /* 0 plain */
+    ['1c1a22', 'd8d2c4'],  /* 1 stone */
+    ['2a1505', 'e0a860'],  /* 2 wood */
+    ['1f160d', 'c9b089'],  /* 3 earth */
+    ['0b0d1c', '8d93b8'],  /* 4 shadowed ceiling */
+    ['0c2208', 'a8d070'],  /* 5 green */
+    ['10161c', 'a9c0d0'],  /* 6 iron */
+    ['2a1c00', 'ffd94a'],  /* 7 gold */
+    ['300505', 'ff9a7a'],  /* 8 red */
+    ['1a0a2a', 'd8b8ff'],  /* 9 violet */
+    ['201c14', 'f4ecd0']   /* 10 bone */
+  ];
+  var TINT = {
+    rat: 3, goblin: 5, bones: 10, shambler: 5, warden: 8, corpse: 10, potion: 8, gold: 7, weapon: 6,
+    armour: 6, key: 7, crown: 7, trap: 6, shrine: 9, stairs: 1, warrior: 2, rogue: 5, wizard: 9, cleric: 7
+  };
+  var DECAL_TINT = { moss: 5, algae: 5, lichen: 10, dust: 3 };
+  function word(hex) {   /* canvas words run alpha, blue, green, red */
+    return parseInt('ff' + hex.slice(4, 6) + hex.slice(2, 4) + hex.slice(0, 2), 16);
+  }
+  var WORDS = [];
+  (function () { for (var i = 0; i < PALETTE.length; i++) WORDS.push([word(PALETTE[i][0]), word(PALETTE[i][1])]); })();
+
   function Surface(w, h) {
     var i;
-    this.w = w; this.h = h; this.px = []; this.z = null; this.depth = 0;
-    for (i = 0; i < w * h; i++) this.px.push(1);
+    this.w = w; this.h = h; this.px = []; this.hue = []; this.tint = 0; this.z = null; this.depth = 0;
+    for (i = 0; i < w * h; i++) { this.px.push(1); this.hue.push(0); }
   }
   Surface.prototype.set = function (x, y, v) {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     if (this.z && this.z[x] < this.depth) return;
     this.px[y * this.w + x] = v;
+    this.hue[y * this.w + x] = this.tint;
   };
   Surface.prototype.shade = function (x, y, s) {
     this.set(x, y, s * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5 ? 1 : 0);
   };
   Surface.prototype.clear = function (v) {
-    for (var i = 0; i < this.px.length; i++) this.px[i] = v;
+    for (var i = 0; i < this.px.length; i++) { this.px[i] = v; this.hue[i] = 0; }
   };
   Surface.prototype.line = function (x0, y0, x1, y1, w, v) {
     var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1), i, a, b, x, y, o = Math.floor((w - 1) / 2);
@@ -56,6 +83,7 @@
   /* art is drawn size pixels wide, centred on cx, standing on y = base */
   Surface.prototype.art = function (name, cx, base, size) {
     var list = AV.ART[name], k = size / 100, pass, i, j, o, p, w, last;
+    this.tint = TINT[name] || 0;
     for (pass = 0; pass < 2; pass++) {
       for (i = 0; i < list.length; i++) {
         o = list[i]; p = [];
@@ -71,6 +99,7 @@
         }
       }
     }
+    this.tint = 0;
   };
   AV.Surface = Surface;
 
@@ -95,10 +124,73 @@
     return { z: 20, side: 0, t: T.WALL, u: 0, mx: mx, my: my, lintel: lintel };
   }
 
+  /* weathering: decals from art.js, fixed by position so a wall keeps its cracks */
+  var N = 64;         /* each decal is turned into an N x N grid the first time it is seen */
+  var masks = {};
+  function hash(a, b, c) {
+    var n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function inside(p, x, y) {
+    var i, j, odd = false;
+    for (i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+      if ((p[i + 1] <= y) !== (p[j + 1] <= y) &&
+          x < p[i] + (y - p[i + 1]) * (p[j] - p[i]) / (p[j + 1] - p[i + 1])) odd = !odd;
+    }
+    return odd;
+  }
+  function near(p, x, y, r) {
+    var i, dx, dy, t, ax, ay;
+    for (i = 0; i + 3 < p.length; i += 2) {
+      dx = p[i + 2] - p[i]; dy = p[i + 3] - p[i + 1];
+      t = Math.max(0, Math.min(1, ((x - p[i]) * dx + (y - p[i + 1]) * dy) / (dx * dx + dy * dy || 1)));
+      ax = p[i] + dx * t - x; ay = p[i + 1] + dy * t - y;
+      if (ax * ax + ay * ay <= r * r) return true;
+    }
+    return false;
+  }
+  /* -1 where the decal leaves the surface alone */
+  AV.raster = raster;   /* also used by art.html */
+  function raster(marks) {
+    var out = [], gx, gy, x, y, i, o, v;
+    for (gy = 0; gy < N; gy++) {
+      for (gx = 0; gx < N; gx++) {
+        x = (gx + 0.5) * 100 / N; y = (gy + 0.5) * 100 / N; v = -1;
+        for (i = 0; i < marks.length; i++) {
+          o = marks[i];
+          if (o.w) { if (near(o.p, x, y, o.w / 2)) v = 0; }
+          else if (inside(o.p, x, y) && (o.d >= 1 || hash(gx, gy, i) < o.d)) v = o.s;
+        }
+        out.push(v);
+      }
+    }
+    return out;
+  }
+  /* the shade at u, v (0 to 1) of the surface identified by a, b, c */
+  var marked = 0;     /* the colour of the decal dot just returned, if it has one */
+  function weather(s, spot, u, v, a, b, c) {
+    var list = AV.DECAL_SPOTS[spot], roll = hash(a, b, c), i, name, n, key, m;
+    marked = 0;
+    for (i = 0; i < list.length; i++) {
+      roll -= list[i][1];
+      if (roll < 0) break;
+    }
+    if (i === list.length) return s;
+    name = list[i][0];
+    n = Math.floor(hash(a, b, c + 11) * AV.DECALS[name].length);
+    if (hash(a, b, c + 23) < 0.5) u = 1 - u;    /* mirrored half the time */
+    key = name + n;
+    m = masks[key] || (masks[key] = raster(AV.DECALS[name][n]));
+    m = m[Math.min(N - 1, Math.max(0, Math.floor(v * N))) * N + Math.min(N - 1, Math.max(0, Math.floor(u * N)))];
+    if (m < 0) return s;
+    marked = DECAL_TINT[name] || 0;
+    return m;
+  }
+
   AV.drawView = function (sf, S) {
     var fx = DX[S.d], fy = DY[S.d], r = (S.d + 1) % 4, qx = DX[r], qy = DY[r];
     var ex = S.x + 0.5 - BACK * fx, ey = S.y + 0.5 - BACK * fy;
-    var zbuf = [], px = sf.px, c, y, k, h, top, bot, front, hh, v, s, prev = null, uIndex, uPrev = 0, z, lat;
+    var zbuf = [], px = sf.px, c, y, k, h, top, bot, front, hh, v, s, prev = null, uIndex, uPrev = 0, z, lat, wx, wy;
     sf.z = null;
     measure(sf);
 
@@ -111,11 +203,14 @@
       front = (h.side === 0) === (fx !== 0);
       hh = FY / h.z;
       top = Math.round(MID - hh); bot = Math.round(MID + hh);
-      var door = front && (h.t === T.DOOR || h.t === T.SEALED);
+      /* doors show on every face, so they can be seen when looking along a wall */
+      var door = h.t === T.DOOR || h.t === T.SEALED;
+      var framed = door || h.t === T.OPEN;
       var inner = door && h.u > 0.13 && h.u < 0.87;
+      var post = framed && !inner;
       var plane = h.side ? 'y' + h.my : 'x' + h.mx;
       var edge = prev !== null && plane !== prev.plane;
-      var jamb = prev !== null && inner !== prev.inner;
+      var jamb = prev !== null && (inner !== prev.inner || post !== prev.post);
       var base = (front ? 1.1 : 0.88) - h.z * 0.14;
       if (h.t === T.OPEN) base += 0.12;
       if (base < 0.05) base = 0.05;
@@ -123,25 +218,36 @@
       var near = h.z < 3.6;
 
       for (y = 0; y < H; y++) {
+        marked = 0;
+        var tint = y < top ? 4 : y > bot ? 3 : inner && (y - top) / (bot - top) > 0.1 ? (h.t === T.SEALED ? 6 : 2) : 1;
         if (y < top) {                                   /* ceiling */
           z = FY / (MID - y);
-          put(c, y, 0.5 - z * 0.16);
+          s = 0.5 - z * 0.16;
+          if (z < 3.5) {
+            wx = ex + fx * z + qx * k * z; wy = ey + fy * z + qy * k * z;
+            s = weather(s, 'ceiling', wx - Math.floor(wx), wy - Math.floor(wy), Math.floor(wx), Math.floor(wy), 3);
+          }
+          put(c, y, s);
         } else if (y > bot) {                            /* floor */
           z = FY / (y - MID);
           lat = k * z;
-          var wx = ex + fx * z + qx * lat, wy = ey + fy * z + qy * lat;
+          wx = ex + fx * z + qx * lat; wy = ey + fy * z + qy * lat;
           s = 1.02 - z * 0.2 - ((Math.floor(wx) + Math.floor(wy)) & 1 ? 0.16 : 0);
+          if (z < 4) s = weather(s, 'floor', wx - Math.floor(wx), wy - Math.floor(wy), Math.floor(wx), Math.floor(wy), 1);
           put(c, y, s);
         } else if (y === top || y === bot || edge || jamb) {
           px[y * W + c] = 0;
         } else {
           v = (y - top) / (bot - top);
           if (inner && v > 0.1) {
-            if (h.t === T.SEALED) {                      /* sealed: dark slab with a keyhole */
-              var du = h.u - 0.5, dv = v - 0.52, rr = du * du + dv * dv * 0.7;
-              s = rr < 0.045 ? 1 : 0.18;
-              if (rr > 0.028 && rr < 0.045) s = 0;
-              if ((du * du + (dv + 0.05) * (dv + 0.05) < 0.002) || (Math.abs(du) < 0.02 && dv > -0.05 && dv < 0.09)) s = 0;
+            if (h.t === T.SEALED) {                      /* sealed: iron slab, riveted bands, small lock */
+              var band = (v > 0.22 && v < 0.31) || (v > 0.72 && v < 0.81);
+              s = 0.2;
+              if (band) s = Math.abs(v - (v < 0.5 ? 0.265 : 0.765)) < 0.016 && (h.u * 9) % 1 < 0.3 ? 1 : 0;
+              if (Math.abs(h.u - 0.5) < 0.012) s = 0;
+              if (Math.abs(h.u - 0.66) < 0.05 && Math.abs(v - 0.52) < 0.055) {
+                s = Math.abs(h.u - 0.66) < 0.014 && Math.abs(v - 0.52) < 0.028 ? 0 : 1;
+              }
               put(c, y, s);
             } else {                                     /* wooden door: planks, bands, ring */
               uIndex = Math.floor(h.u * 6.75 + 0.12);
@@ -152,47 +258,55 @@
               if (q < 0.0035) s = q > 0.0013 ? 0 : 1;
               put(c, y, s);
             }
+          } else if (framed) {                           /* door frame: big pale stones */
+            put(c, y, (v * 4) % 1 < 0.09 ? 0 : 1);
           } else {                                       /* bricks */
             var row = Math.floor(v * 6);
             uIndex = Math.floor(h.u * 2.5 + (row & 1 ? 0.5 : 0));
             if (near && row !== brick && brick !== -99) px[y * W + c] = 0;
             else if (near && prev !== null && !edge && prev.mx === h.mx && prev.my === h.my &&
                      uIndex !== Math.floor(prev.u * 2.5 + (row & 1 ? 0.5 : 0))) px[y * W + c] = 0;
-            else put(c, y, base);
+            else put(c, y, weather(base, 'wall', h.u, v, h.mx, h.my, h.side + 5));
             brick = row;
           }
         }
+        sf.hue[y * W + c] = marked || tint;
       }
       if (h.lintel) {                                    /* top of an open doorway */
         hh = FY / h.lintel;
         top = Math.max(0, Math.round(MID - hh));
         bot = Math.round(MID - hh * 0.8);
         for (y = top; y <= bot; y++) {
-          if (y === bot || y === top) px[y * W + c] = 0; else put(c, y, 1.1 - h.lintel * 0.17);
+          sf.hue[y * W + c] = 1;
+          if (y === bot || y === top) px[y * W + c] = 0; else put(c, y, 1);
         }
       }
       if (inner) uPrev = Math.floor(h.u * 6.75 + 0.12);
-      prev = { plane: plane, inner: inner, u: h.u, mx: h.mx, my: h.my };
+      prev = { plane: plane, inner: inner, post: post, u: h.u, mx: h.mx, my: h.my };
     }
 
     /* monsters, items and fixtures, farthest first */
     var list = [], i, m;
-    function add(name, x, yy, scale) {
+    function add(name, x, yy, scale, behind) {
       var f = (x - S.x) * fx + (yy - S.y) * fy, l = (x - S.x) * qx + (yy - S.y) * qy;
       if (f < 1 || f > 6) return;
-      list.push({ n: name, z: f + BACK, l: l, k: scale });
+      list.push({ n: name, z: f + BACK, l: l, k: scale, o: f + BACK + (behind || 0) });
     }
     for (i = 0; i < S.t.length; i++) {
       if (S.t[i] === T.STAIRS) add('stairs', i % S.w, Math.floor(i / S.w), 1);
       if (S.t[i] === T.SHRINE) add('shrine', i % S.w, Math.floor(i / S.w), 0.85);
     }
     if (S.hero === 'rogue') for (i = 0; i < S.traps.length; i++) add('trap', S.traps[i].x, S.traps[i].y, 0.8);
+    var dead = S.corpses || [];
+    for (i = 0; i < dead.length; i++) {
+      add('corpse', dead[i].x, dead[i].y, { rat: 0.6, goblin: 0.75, bones: 0.85, shambler: 0.95, warden: 1 }[dead[i].k], 0.01);
+    }
     for (i = 0; i < S.items.length; i++) add(S.items[i].k, S.items[i].x, S.items[i].y, 0.7);
     for (i = 0; i < S.mons.length; i++) {
       m = S.mons[i];
       add(m.k, m.x, m.y, { rat: 0.62, goblin: 0.78, bones: 0.9, shambler: 0.95, warden: 1 }[m.k]);
     }
-    list.sort(function (p, q) { return q.z - p.z; });
+    list.sort(function (p, q) { return q.o - p.o; });
     sf.z = zbuf;
     for (i = 0; i < list.length; i++) {
       m = list[i];
@@ -225,6 +339,9 @@
         else if (t === T.SEALED) { box(X, Y, C, C, 0); box(X + 2, Y + 2, C - 4, C - 4, 1); }
         else if (t === T.STAIRS) { box(X, Y + 5, 7, 2, 0); box(X + 2, Y + 3, 5, 2, 0); box(X + 4, Y + 1, 3, 2, 0); }
         else if (t === T.SHRINE) { box(X + 3, Y, 1, 7, 0); box(X + 1, Y + 2, 5, 1, 0); }
+        else if (t === T.OPEN) {   /* open door: just the corners */
+          box(X, Y, 2, 2, 0); box(X + C - 2, Y, 2, 2, 0); box(X, Y + C - 2, 2, 2, 0); box(X + C - 2, Y + C - 2, 2, 2, 0);
+        }
         else box(X + mid, Y + mid, 1, 1, 0);
       }
     }
@@ -249,7 +366,7 @@
 
   /* copy a surface to a canvas, each dot becoming scale x scale pixels */
   AV.show = function (sf, canvas, scale, ratio) {
-    var w = sf.w * scale, h = sf.h * scale, g = canvas.getContext('2d'), im, d, x, y, a, i, v, row, words = null;
+    var w = sf.w * scale, h = sf.h * scale, g = canvas.getContext('2d'), im, d, x, y, a, i, v, row, words = null, paint;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     canvas.style.width = (w / ratio) + 'px';
     canvas.style.height = (h / ratio) + 'px';
@@ -258,13 +375,14 @@
     try {
       if (d.buffer && typeof Uint32Array !== 'undefined') words = new Uint32Array(d.buffer);
     } catch (e) { words = null; }
+    paint = AV.colour ? WORDS : null;
     i = 0;
     for (y = 0; y < sf.h; y++) {
       row = i;
       for (x = 0; x < sf.w; x++) {
         v = sf.px[y * sf.w + x];
         for (a = 0; a < scale; a++, i++) {
-          if (words) words[i] = v ? 0xffffffff : 0xff000000;
+          if (words) words[i] = paint ? paint[sf.hue[y * sf.w + x]][v] : v ? 0xffffffff : 0xff000000;
           else { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v ? 255 : 0; d[i * 4 + 3] = 255; }
         }
       }
